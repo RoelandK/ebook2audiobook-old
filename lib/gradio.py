@@ -2335,12 +2335,19 @@ def build_interface(args:dict)->gr.Blocks:
                     nonlocal audiobook_options
                     session = context.get_session(session_id)
                     if session and session.get('id', False):
-                        if session['audiobooks_dir'] is not None:
-                            audiobook_options = [
-                                (f, os.path.join(session['audiobooks_dir'], str(f)))
-                                for f in os.listdir(session['audiobooks_dir'])
-                                if not f.lower().endswith(".vtt")
-                            ]
+                        audiobook_options = []
+                        base_dir = session['audiobooks_dir']
+                        if base_dir is not None:
+                            # ponytail: scan all session directories so completed books survive restarts
+                            parent = os.path.dirname(base_dir)
+                            if os.path.isdir(parent):
+                                for child in sorted(os.listdir(parent)):
+                                    child_path = os.path.join(parent, child)
+                                    if os.path.isdir(child_path) and child.startswith('web-'):
+                                        for f in os.listdir(child_path):
+                                            fp = os.path.join(child_path, f)
+                                            if os.path.isfile(fp) and not f.lower().endswith('.vtt'):
+                                                audiobook_options.append((f, fp))
                         if len(audiobook_options) > 0:
                             audiobook_options.sort(
                                 key=lambda x: os.path.getmtime(x[1]),
